@@ -1,5 +1,6 @@
 // สรุปเคสเป็นบันทึกแบบ SOAP จากบทสนทนาและรายการที่เภสัชกรเลือก แล้วเก็บลงฐานข้อมูล
 import { sql, isUuid } from '../lib/db.js';
+import { requireAuth } from '../lib/auth.js';
 import { aiEnabled, chat } from '../lib/ai.js';
 import { demoSummary } from '../lib/demo.js';
 
@@ -8,6 +9,7 @@ const SYSTEM = `คุณช่วยเภสัชกรชุมชนเข�
 ไม่ใส่ชื่อหรือข้อมูลที่ระบุตัวผู้รับบริการ ปิดท้ายด้วยหัวข้อ "สิ่งที่ต้องติดตาม" ถ้ามี`;
 
 export default async function handler(req, res) {
+  if (!requireAuth(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   const { session_id } = req.body || {};
   if (!isUuid(session_id)) return res.status(400).json({ ok: false, message: 'session_id ไม่ถูกต้อง' });
@@ -27,7 +29,7 @@ export default async function handler(req, res) {
             { role: 'system', content: SYSTEM },
             { role: 'user', content: `บทสนทนา:\n${transcript || '(ไม่มี)'}\n\nรายการที่เภสัชกรยืนยัน:\n${selLines}` },
           ],
-          { temperature: 0.1, maxTokens: 900 }
+          { temperature: 0.1, maxTokens: 900, fast: false }
         );
         source = 'ai';
       } catch (err) {

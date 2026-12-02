@@ -1,9 +1,11 @@
 // จัดการเคส: สร้างเคสใหม่ / บันทึกประโยคที่ถอดเสียงได้ / บันทึกตัวเลือกที่เภสัชกรกด / ดูเคสย้อนหลัง
 import { sql, isUuid } from '../lib/db.js';
+import { requireAuth } from '../lib/auth.js';
 
 const CATEGORIES = ['questions', 'conditions', 'red_flags', 'recommendations'];
 
 export default async function handler(req, res) {
+  if (!requireAuth(req, res)) return;
   try {
     if (req.method === 'GET') {
       if (req.query.list) {

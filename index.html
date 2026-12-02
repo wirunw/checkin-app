@@ -3,287 +3,485 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rx Copilot · ผู้ช่วยเภสัชกร</title>
+<title>Rx Copilot · Pharm Connection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f3f5f9; --card: #fff; --ink: #1b1f24; --muted: #667085; --line: #e4e7ec;
-    --q: #3b6fe0; --c: #7c5cd6; --r: #d64545; --m: #1f9d63;
+    --navy:#1B2F72; --royal:#2563B5; --cyan:#00AEEF; --sky:#5BB8E0; --powder:#D8EEF9; --ice:#F0F8FD; --ink:#1A1A2E; --gray:#AEADB3; --muted:#5d6785;
+    --q:#00AEEF; --c:#2563B5; --r:#E5484D; --m:#1B2F72;
+    --grad: linear-gradient(135deg, #1B2F72 0%, #2563B5 55%, #00AEEF 100%);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Sarabun", "Noto Sans Thai", sans-serif; background: var(--bg); color: var(--ink); }
-  header { position: sticky; top: 0; z-index: 5; background: #0f1b2d; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
-  header h1 span { font-weight: 400; opacity: .7; font-size: 14px; margin-left: 6px; }
-  .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
-  .chip.ai { background: #1f9d63; } .chip.demo { background: #b7791f; }
+  body { margin: 0; font-family: 'Prompt', 'Noto Sans Thai', sans-serif; background: var(--ice); color: var(--ink); visibility: hidden; }
+  body.ready { visibility: visible; }
+  svg.i { width: 18px; height: 18px; flex-shrink: 0; }
+  button { font: inherit; cursor: pointer; border: 0; }
+
+  /* ---------- Header ---------- */
+  header { position: relative; overflow: hidden; background: var(--grad); color: #fff; padding: 16px 24px 46px; clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%); }
+  header .orbit { position: absolute; right: 6%; top: -60px; width: 300px; opacity: .22; pointer-events: none; }
+  header .orbit g { transform-origin: 150px 150px; animation: spin 50s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hrow { position: relative; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 1440px; margin: 0 auto; }
+  .logo-tile { width: 48px; height: 48px; border-radius: 14px; background: #fff; display: grid; place-items: center; flex-shrink: 0; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+  .logo { width: 38px; height: auto; object-fit: contain; display: block; }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: .2px; }
+  .title div { font-size: 13px; font-weight: 300; opacity: .9; }
   .spacer { flex: 1; }
-  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; }
-  .btn-ghost { background: rgba(255,255,255,.12); color: #fff; }
-  .btn-mic { background: #3b6fe0; color: #fff; display: flex; align-items: center; gap: 8px; }
-  .btn-mic.on { background: #d64545; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
-  .btn-mic.on .dot { animation: pulse 1s infinite; }
-  @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+  .chip { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); }
+  .chip.ai { background: rgba(255,255,255,.95); color: var(--navy); }
+  .chip.ai::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25); }
+  .chip.demo::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; }
+  .hbtn { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,.16); color: #fff; font-weight: 500; font-size: 14px; }
+  .hbtn:hover { background: rgba(255,255,255,.26); }
 
-  main { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.25fr); gap: 16px; padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border-radius: 14px; box-shadow: 0 2px 12px rgba(16,24,40,.06); padding: 16px; }
-  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
-  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+  /* ---------- Control bar ---------- */
+  .wrap { max-width: 1440px; margin: -30px auto 0; padding: 0 24px 40px; position: relative; }
+  .control { background: #fff; border-radius: 20px; box-shadow: 0 12px 40px rgba(27,47,114,.12); padding: 16px 20px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; }
+  @media (max-width: 860px) { .control { grid-template-columns: auto 1fr; } .stats { grid-column: 1 / -1; } }
+  .mic { position: relative; width: 74px; height: 74px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(0,174,239,.4); transition: transform .15s; }
+  .mic:hover { transform: scale(1.04); }
+  .mic svg { width: 30px; height: 30px; }
+  .mic.on { background: linear-gradient(135deg, #E5484D, #f2777b); box-shadow: 0 10px 24px rgba(229,72,77,.4); }
+  .mic.on::before, .mic.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #E5484D; animation: ripple 1.8s infinite; }
+  .mic.on::after { animation-delay: .9s; }
+  @keyframes ripple { from { transform: scale(1); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
+  .micinfo b { display: block; font-size: 17px; color: var(--navy); font-weight: 600; }
+  .micinfo span { font-size: 13px; color: var(--muted); font-weight: 300; }
+  #viz { width: 100%; height: 44px; display: block; margin-top: 6px; }
+  .stats { display: flex; gap: 10px; }
+  .stat { background: var(--ice); border-radius: 14px; padding: 8px 14px; min-width: 96px; }
+  .stat small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .stat small svg { width: 13px; height: 13px; }
+  .stat b { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .stat b em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 2px; }
 
-  #transcript { min-height: 260px; max-height: 52vh; overflow-y: auto; font-size: 16px; line-height: 1.7; }
-  .seg { padding: 6px 0; border-bottom: 1px dashed var(--line); }
-  .seg time { color: var(--muted); font-size: 12px; margin-right: 8px; }
-  .interim { color: var(--muted); font-style: italic; padding: 6px 0; }
-  .empty { color: var(--muted); font-size: 14px; padding: 20px 0; text-align: center; }
+  /* ---------- Main grid ---------- */
+  main { display: grid; grid-template-columns: minmax(320px, .9fr) minmax(380px, 1.4fr); gap: 18px; margin-top: 18px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 4px 18px rgba(27,47,114,.06); padding: 18px; position: relative; overflow: hidden; }
+  .card::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--grad); }
+  .card h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+  .card h2 .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--powder); color: var(--royal); }
+  .card h2 .ic svg { width: 17px; height: 17px; }
+  .card h2 small { margin-left: auto; font-size: 12px; font-weight: 300; color: var(--muted); }
+
+  #transcript { height: 52vh; min-height: 300px; overflow-y: auto; padding-right: 4px; }
+  .seg { display: flex; gap: 10px; padding: 8px 0; animation: rise .3s ease; }
+  .seg .bubble { background: var(--ice); border-radius: 4px 14px 14px 14px; padding: 8px 12px; font-size: 15px; line-height: 1.6; }
+  .seg time { font-size: 11px; color: var(--gray); min-width: 52px; padding-top: 10px; }
+  .interim { margin-left: 62px; color: var(--muted); font-style: italic; font-size: 15px; padding: 4px 0; }
+  .interim:not(:empty)::after { content: '▍'; animation: blink 1s infinite; color: var(--cyan); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 14px; font-weight: 300; }
+  .empty svg { width: 120px; height: 120px; display: block; margin: 0 auto 10px; }
   .typebar { display: flex; gap: 8px; margin-top: 12px; }
-  .typebar input { flex: 1; padding: 10px 12px; font-size: 15px; border: 1px solid #d0d5dd; border-radius: 10px; }
-  .typebar button { background: #eef2fb; color: var(--q); }
+  .typebar input { flex: 1; padding: 11px 14px; font: inherit; font-size: 15px; border: 1.5px solid var(--powder); border-radius: 12px; background: var(--ice); }
+  .typebar input:focus { outline: none; border-color: var(--cyan); background: #fff; }
+  .typebar button { width: 46px; border-radius: 12px; background: var(--grad); color: #fff; display: grid; place-items: center; }
+  .notice { display: none; background: #fff7e0; color: #7a5a00; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
 
-  .suggest-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-  .spin { width: 14px; height: 14px; border: 2px solid #cfd6e4; border-top-color: var(--q); border-radius: 50%; animation: rot .8s linear infinite; display: none; }
-  .busy .spin { display: inline-block; }
-  @keyframes rot { to { transform: rotate(360deg); } }
+  .shead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); }
+  .busy .pulse { background: var(--cyan); animation: blink .8s infinite; }
   .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 560px) { .grid4 { grid-template-columns: 1fr; } }
-  .cat { border-radius: 12px; border: 1px solid var(--line); padding: 10px; background: #fcfcfd; }
-  .cat h3 { font-size: 13px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
-  .cat h3 i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .opt { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-weight: 400; color: var(--ink); position: relative; transition: transform .1s, box-shadow .1s; animation: fade .35s ease; }
-  .opt:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(16,24,40,.08); }
-  .opt.top { border-width: 2px; }
-  .opt .t { font-size: 14px; line-height: 1.4; padding-right: 44px; }
-  .opt .pct { position: absolute; right: 10px; top: 8px; font-size: 13px; font-weight: 700; }
-  .opt .why { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .bar { height: 4px; background: #eef0f4; border-radius: 4px; margin-top: 6px; overflow: hidden; }
-  .bar b { display: block; height: 100%; border-radius: 4px; transition: width .4s; }
-  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
-  .none { font-size: 13px; color: var(--muted); padding: 4px 2px; }
+  @media (max-width: 600px) { .grid4 { grid-template-columns: 1fr; } .card h2 small { display: none; } .stat { min-width: 0; flex: 1; } }
+  .cat { border-radius: 14px; background: var(--ice); padding: 12px; }
+  .cat h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--navy); }
+  .cat h3 .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+  .cat h3 .ic svg { width: 15px; height: 15px; }
+  .cat h3 .n { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .list { min-height: 60px; }
+  .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border-radius: 12px; padding: 9px 10px; margin-bottom: 7px; border: 1.5px solid transparent; animation: rise .35s ease; transition: transform .12s, box-shadow .12s, opacity .3s; }
+  .opt:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(27,47,114,.1); }
+  .opt.top { box-shadow: 0 4px 14px rgba(27,47,114,.1); }
+  .opt .body { flex: 1; min-width: 0; }
+  .opt .t { font-size: 14px; line-height: 1.45; color: var(--ink); }
+  .opt .why { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: #fff; padding: 1px 7px; border-radius: 999px; margin-bottom: 3px; }
+  .badge svg { width: 10px; height: 10px; }
+  .ring { width: 42px; height: 42px; position: relative; flex-shrink: 0; }
+  .ring svg { width: 42px; height: 42px; transform: rotate(-90deg); }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .stale .opt { opacity: .45; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .skel { height: 52px; border-radius: 12px; margin-bottom: 7px; background: linear-gradient(90deg, #e6eef6 0%, #f6fafd 50%, #e6eef6 100%); background-size: 200% 100%; animation: shimmer 1.1s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .none { font-size: 13px; color: var(--muted); font-weight: 300; padding: 6px 2px; }
 
-  #selected { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
-  .sel { font-size: 13px; padding: 5px 10px; border-radius: 999px; color: #fff; display: flex; gap: 6px; align-items: center; }
-  .sel button { background: transparent; color: #fff; padding: 0 2px; font-size: 14px; }
-  #summary { white-space: pre-wrap; font-size: 14px; line-height: 1.6; background: #f8f9fb; border-radius: 10px; padding: 12px; min-height: 60px; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
-  .btn-soft { background: #eef2fb; color: var(--q); }
-  .notice { background: #fff6e0; color: #8a6100; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; display: none; }
-  footer { max-width: 1400px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--muted); line-height: 1.6; }
-  .full { grid-column: 1 / -1; }
+  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; align-items: start; }
+  @media (max-width: 960px) { .bottom { grid-template-columns: 1fr; } }
+  #selected { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sel { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 8px 6px 12px; border-radius: 999px; color: #fff; animation: rise .3s; }
+  .sel svg { width: 14px; height: 14px; }
+  .sel button { background: rgba(255,255,255,.25); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+  #summary { white-space: pre-wrap; font-size: 14px; line-height: 1.7; background: var(--ice); border-radius: 12px; padding: 14px; min-height: 120px; max-height: 420px; overflow-y: auto; }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; }
+  .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(0,174,239,.25); }
+  .btn.ghost { background: var(--powder); color: var(--navy); }
+  footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 30px; font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.7; display: flex; gap: 12px; align-items: flex-start; }
+  footer svg { width: 16px; height: 16px; color: var(--royal); margin-top: 3px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Rx Copilot <span>ผู้ช่วยเภสัชกรขณะให้คำปรึกษา</span></h1>
-  <span class="chip" id="mode">กำลังตรวจสอบ…</span>
-  <span class="chip" id="caseId">ยังไม่เริ่มเคส</span>
-  <div class="spacer"></div>
-  <button class="btn-ghost" id="newCase">เริ่มเคสใหม่</button>
-  <button class="btn-mic" id="mic"><span class="dot"></span><span id="micLabel">เริ่มฟัง</span></button>
+  <svg class="orbit" viewBox="0 0 300 300" fill="none" stroke="#fff" stroke-width="2"><g>
+    <ellipse cx="150" cy="150" rx="140" ry="54"/><ellipse cx="150" cy="150" rx="140" ry="54" transform="rotate(60 150 150)"/><ellipse cx="150" cy="150" rx="140" ry="54" transform="rotate(120 150 150)"/>
+    <circle cx="290" cy="150" r="6" fill="#fff"/><circle cx="80" cy="29" r="5" fill="#fff"/><circle cx="80" cy="271" r="5" fill="#fff"/></g></svg>
+  <div class="hrow">
+    <span class="logo-tile"><img class="logo" src="https://i.postimg.cc/s2kkrFkw/Logo_-_Pharm_Connection_-_B.png" alt="Pharm Connection" width="38"></span>
+    <div class="title"><h1>Rx Copilot</h1><div>ผู้ช่วยเภสัชกรขณะให้คำปรึกษา · Pharm Connection</div></div>
+    <div class="spacer"></div>
+    <span class="chip" id="mode">กำลังตรวจสอบ…</span>
+    <span class="chip" id="caseId" data-i="clip">ยังไม่เริ่มเคส</span>
+    <button class="hbtn" id="newCase"><svg class="i" data-i="plus"></svg>เคสใหม่</button>
+    <button class="hbtn" id="logout" title="ออกจากระบบ"><svg class="i" data-i="logout"></svg></button>
+  </div>
 </header>
 
-<main>
-  <section class="card">
-    <h2>บทสนทนา <small id="segCount">0 ประโยค</small></h2>
-    <div class="notice" id="noSpeech">เบราว์เซอร์นี้ถอดเสียงภาษาไทยแบบสดไม่ได้ ใช้ Google Chrome บนคอมพิวเตอร์หรือ Android หรือพิมพ์ในช่องด้านล่างแทน</div>
-    <div id="transcript"><div class="empty" id="empty">กด "เริ่มฟัง" แล้วสนทนากับผู้รับบริการตามปกติ<br>ระบบจะถอดเสียงและเสนอแนะไปพร้อมกัน</div><div class="interim" id="interim"></div></div>
-    <form class="typebar" id="typeForm">
-      <input id="typeInput" placeholder="พิมพ์แทนการพูด เช่น ลูกอายุ 5 ขวบ ไอมีน้ำมูกมา 2 วัน" autocomplete="off">
-      <button type="submit">ส่ง</button>
-    </form>
-  </section>
-
-  <section class="card" id="suggestCard">
-    <h2>ข้อเสนอแนะ <small>เรียงจากความน่าจะเป็นมากไปน้อย · แตะเพื่อยืนยัน</small></h2>
-    <div class="suggest-head" id="suggestHead"><span class="spin"></span><span id="suggestStatus">รอบทสนทนา</span></div>
-    <div class="grid4">
-      <div class="cat" data-cat="questions"><h3><i style="background:var(--q)"></i>คำถามถัดไป</h3><div class="list"></div></div>
-      <div class="cat" data-cat="conditions"><h3><i style="background:var(--c)"></i>ภาวะที่เป็นไปได้</h3><div class="list"></div></div>
-      <div class="cat" data-cat="red_flags"><h3><i style="background:var(--r)"></i>สัญญาณอันตราย / ส่งต่อ</h3><div class="list"></div></div>
-      <div class="cat" data-cat="recommendations"><h3><i style="background:var(--m)"></i>ทางเลือกการดูแล</h3><div class="list"></div></div>
+<div class="wrap">
+  <section class="control">
+    <button class="mic" id="mic" aria-label="เริ่มฟัง"><svg class="i" data-i="mic"></svg></button>
+    <div class="micinfo">
+      <b id="micTitle">แตะไมโครโฟนเพื่อเริ่มฟัง</b>
+      <span id="micSub">ถอดเสียงภาษาไทยแบบสด แล้ววิเคราะห์ทุกครั้งที่จบประโยค</span>
+      <canvas id="viz"></canvas>
+    </div>
+    <div class="stats">
+      <div class="stat"><small><svg class="i" data-i="clock"></svg>เวลาเคส</small><b id="sTime">00:00</b></div>
+      <div class="stat"><small><svg class="i" data-i="msg"></svg>ประโยค</small><b id="sSeg">0</b></div>
+      <div class="stat"><small><svg class="i" data-i="zap"></svg>ข้อเสนอแรก</small><b id="sFirst">–</b></div>
     </div>
   </section>
 
-  <section class="card full">
-    <h2>สิ่งที่เภสัชกรยืนยันแล้ว <small>ใช้เป็นบริบทให้ข้อเสนอรอบถัดไป</small></h2>
-    <div id="selected"><span class="none">ยังไม่มี</span></div>
-    <h2 style="margin-top:18px">บันทึกเคส (SOAP)</h2>
-    <div id="summary" class="none">กด "สรุปเคส" เมื่อให้คำปรึกษาเสร็จ</div>
-    <div class="row">
-      <button class="btn-soft" id="summarize">สรุปเคส</button>
-      <button class="btn-soft" id="copy">คัดลอก</button>
-    </div>
-  </section>
-</main>
+  <main>
+    <section class="card">
+      <h2><span class="ic"><svg class="i" data-i="msg"></svg></span>บทสนทนา <small>ถอดเสียงอัตโนมัติ</small></h2>
+      <div class="notice" id="noSpeech">เบราว์เซอร์นี้ถอดเสียงภาษาไทยแบบสดไม่ได้ ใช้ Google Chrome บนคอมพิวเตอร์หรือ Android หรือพิมพ์ในช่องด้านล่างแทน</div>
+      <div id="transcript">
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="46" fill="#D8EEF9"/><ellipse cx="60" cy="60" rx="56" ry="20" stroke="#5BB8E0" stroke-width="2" transform="rotate(-25 60 60)"/><circle cx="110" cy="38" r="4" fill="#00AEEF"/>
+            <rect x="50" y="34" width="20" height="34" rx="10" fill="#2563B5"/><path d="M42 58a18 18 0 0 0 36 0" stroke="#1B2F72" stroke-width="4" stroke-linecap="round"/><path d="M60 76v10" stroke="#1B2F72" stroke-width="4" stroke-linecap="round"/></svg>
+          แตะไมโครโฟนแล้วสนทนากับผู้รับบริการตามปกติ<br>หรือพิมพ์ข้อความด้านล่างเพื่อทดลอง
+        </div>
+        <div class="interim" id="interim"></div>
+      </div>
+      <form class="typebar" id="typeForm">
+        <input id="typeInput" placeholder="พิมพ์แทนการพูด เช่น ลูกอายุ 5 ขวบ ไอมีน้ำมูกมา 2 วัน" autocomplete="off">
+        <button type="submit" aria-label="ส่ง"><svg class="i" data-i="send"></svg></button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2><span class="ic"><svg class="i" data-i="spark"></svg></span>ข้อเสนอแนะ <small>เรียงจากความน่าจะเป็นมากไปน้อย · แตะเพื่อยืนยัน</small></h2>
+      <div class="shead" id="shead"><span class="pulse"></span><span id="sStatus">รอบทสนทนา</span></div>
+      <div class="grid4" id="grid4"></div>
+    </section>
+  </main>
+
+  <div class="bottom">
+    <section class="card">
+      <h2><span class="ic"><svg class="i" data-i="check"></svg></span>สิ่งที่เภสัชกรยืนยันแล้ว <small>ใช้เป็นบริบทของข้อเสนอรอบถัดไป</small></h2>
+      <div id="selected"></div>
+    </section>
+    <section class="card">
+      <h2><span class="ic"><svg class="i" data-i="clip"></svg></span>บันทึกเคส (SOAP)</h2>
+      <div id="summary" class="none">กด "สรุปเคส" เมื่อให้คำปรึกษาเสร็จ</div>
+      <div class="row">
+        <button class="btn primary" id="summarize"><svg class="i" data-i="spark"></svg>สรุปเคส</button>
+        <button class="btn ghost" id="copy"><svg class="i" data-i="copy"></svg>คัดลอก</button>
+      </div>
+    </section>
+  </div>
+</div>
 
 <footer>
-  เครื่องมือนี้เป็นต้นแบบเพื่อช่วยเภสัชกรคิด ไม่ใช่การวินิจฉัย การตัดสินใจสุดท้ายเป็นของเภสัชกร ·
-  หลีกเลี่ยงการพูดชื่อหรือข้อมูลที่ระบุตัวผู้รับบริการ ·
-  การถอดเสียงใช้บริการของเบราว์เซอร์ (Chrome ส่งเสียงไปประมวลผลที่ Google)
+  <svg class="i" data-i="shield"></svg>
+  <div>ต้นแบบเครื่องมือช่วยคิดสำหรับเภสัชกร ไม่ใช่การวินิจฉัย การตัดสินใจสุดท้ายเป็นของเภสัชกร · หลีกเลี่ยงการพูดชื่อหรือข้อมูลที่ระบุตัวผู้รับบริการ · การถอดเสียงใช้บริการของเบราว์เซอร์ (Chrome ส่งเสียงไปประมวลผลที่ Google)<br>
+  Pharm Connection (Thailand) Co., Ltd. | www.pharmconnection.net | @PharmConnection</div>
 </footer>
 
 <script>
-const COLORS = { questions: 'var(--q)', conditions: 'var(--c)', red_flags: 'var(--r)', recommendations: 'var(--m)' };
-const state = { sessionId: null, segments: [], selected: [], listening: false, inflight: false, pending: false, lastCall: 0 };
+// ---------- ไอคอน (เส้น 2px ปลายมน) ----------
+const ICONS = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  steth: '<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 12 0V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 12 0v-4"/><circle cx="20" cy="10" r="2"/>',
+  alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  pill: '<path d="m10.5 20.5 10-10a5 5 0 1 0-7-7l-10 10a5 5 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  clip: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h6"/>',
+  spark: '<path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16V4a2 2 0 0 1 2-2h12"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+};
+const svg = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+function paintIcons(root = document) {
+  root.querySelectorAll('svg[data-i]').forEach((el) => { el.outerHTML = svg(el.dataset.i, el.getAttribute('class') || 'i'); });
+}
+
+const CATS = [
+  { key: 'questions', label: 'คำถามถัดไป', icon: 'help', color: 'var(--q)' },
+  { key: 'red_flags', label: 'สัญญาณอันตราย / ส่งต่อ', icon: 'alert', color: 'var(--r)' },
+  { key: 'conditions', label: 'ภาวะที่เป็นไปได้', icon: 'steth', color: 'var(--c)' },
+  { key: 'recommendations', label: 'ทางเลือกการดูแล', icon: 'pill', color: 'var(--m)' },
+];
+const CAT = Object.fromEntries(CATS.map((c) => [c.key, c]));
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const state = { sessionId: null, segments: [], selected: [], listening: false, controller: null, timer: null, startedAt: null, lists: {} };
 
-async function api(path, body) {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+// ---------- เรียก API (ถ้าหมดสิทธิ์ ส่งกลับไปหน้าเข้าสู่ระบบ) ----------
+async function api(path, body, method) {
+  const res = await fetch(path, body || method ? { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined } : {});
+  if (res.status === 401) { location.replace('/login.html'); throw new Error('auth'); }
   return res.json();
 }
+
+// ---------- สร้างช่องข้อเสนอ 4 หมวด ----------
+$('grid4').innerHTML = CATS.map((c) => `
+  <div class="cat" data-cat="${c.key}">
+    <h3><span class="ic" style="background:${c.color}">${svg(c.icon)}</span>${c.label}<span class="n"></span></h3>
+    <div class="list"><div class="none">รอบทสนทนา</div></div>
+  </div>`).join('');
+paintIcons();
 
 async function ensureSession() {
   if (state.sessionId) return state.sessionId;
   const r = await api('/api/rx-session', { action: 'create' });
   state.sessionId = r.id;
-  $('caseId').textContent = 'เคส ' + r.id.slice(0, 8);
+  state.startedAt = Date.now();
+  $('caseId').innerHTML = svg('clip') + 'เคส ' + r.id.slice(0, 8);
   return r.id;
 }
 
+setInterval(() => {
+  if (!state.startedAt) return;
+  const s = Math.floor((Date.now() - state.startedAt) / 1000);
+  $('sTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}, 1000);
+
 // ---------- บทสนทนา ----------
-function renderTranscript() {
-  $('empty').style.display = state.segments.length ? 'none' : 'block';
-  const box = $('transcript');
-  box.querySelectorAll('.seg').forEach((n) => n.remove());
-  const interim = $('interim');
-  for (const s of state.segments) {
-    const d = document.createElement('div');
-    d.className = 'seg';
-    d.innerHTML = `<time>${s.time}</time>${esc(s.text)}`;
-    box.insertBefore(d, interim);
-  }
-  $('segCount').textContent = state.segments.length + ' ประโยค';
-  box.scrollTop = box.scrollHeight;
+function addBubble(s) {
+  const d = document.createElement('div');
+  d.className = 'seg';
+  d.innerHTML = `<time>${s.time}</time><div class="bubble">${esc(s.text)}</div>`;
+  $('transcript').insertBefore(d, $('interim'));
+  $('transcript').scrollTop = $('transcript').scrollHeight;
 }
 
 async function addSegment(text) {
   text = text.trim();
   if (!text) return;
-  const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  state.segments.push({ text, time });
-  renderTranscript();
+  const s = { text, time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
+  state.segments.push(s);
+  $('empty').style.display = 'none';
+  addBubble(s);
+  $('sSeg').textContent = state.segments.length;
   const id = await ensureSession();
-  api('/api/rx-session', { action: 'segment', session_id: id, text });
+  api('/api/rx-session', { action: 'segment', session_id: id, text }).catch(() => {});
   requestSuggest();
 }
 
-// ---------- ข้อเสนอแนะ ----------
+// ---------- ข้อเสนอแนะแบบสตรีม ----------
 function requestSuggest() {
-  if (state.inflight) { state.pending = true; return; }
-  const wait = Math.max(0, 2500 - (Date.now() - state.lastCall));
   clearTimeout(state.timer);
-  state.timer = setTimeout(runSuggest, wait);
+  state.timer = setTimeout(runSuggest, 350); // รวมประโยคที่มาติด ๆ กันเป็นรอบเดียว
+}
+
+function ring(p, color) {
+  const C = 2 * Math.PI * 16, pct = Math.round(p * 100);
+  return `<div class="ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#e3edf6" stroke-width="5"/>
+    <circle cx="21" cy="21" r="16" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C * p} ${C}"/></svg>
+    <span style="color:${color}">${pct}%</span></div>`;
+}
+
+function renderCat(key) {
+  const c = CAT[key];
+  const box = document.querySelector(`.cat[data-cat="${key}"]`);
+  const list = box.querySelector('.list');
+  const items = (state.lists[key] || []).slice().sort((a, b) => b.p - a.p);
+  box.querySelector('.n').textContent = items.length ? items.length + ' รายการ' : '';
+  if (!items.length) { list.innerHTML = '<div class="none">ยังไม่มีข้อเสนอ</div>'; return; }
+  list.innerHTML = '';
+  items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt' + (i === 0 ? ' top' : '');
+    if (i === 0) b.style.borderColor = c.color;
+    b.innerHTML = ring(it.p, c.color) + `<div class="body">`
+      + (i === 0 ? `<span class="badge" style="background:${c.color}">${svg('trophy')}สูงสุด</span>` : '')
+      + `<div class="t">${esc(it.text)}</div>` + (it.why ? `<div class="why">${esc(it.why)}</div>` : '') + `</div>`;
+    b.onclick = () => select(key, it);
+    list.appendChild(b);
+  });
 }
 
 async function runSuggest() {
-  if (!state.segments.length && !state.selected.length) return;
-  state.inflight = true; state.lastCall = Date.now();
-  $('suggestHead').classList.add('busy');
-  $('suggestStatus').textContent = 'กำลังวิเคราะห์…';
-  try {
-    const r = await api('/api/rx-suggest', {
-      session_id: state.sessionId,
-      transcript: state.segments.map((s) => s.text).join(' '),
-      selected: state.selected,
-    });
-    renderSuggestions(r);
-    setMode(r.source);
-    $('suggestStatus').textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH')} · ${r.latency_ms} ms` + (r.warning ? ' · ' + r.warning : '');
-  } catch {
-    $('suggestStatus').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
-  }
-  $('suggestHead').classList.remove('busy');
-  state.inflight = false;
-  if (state.pending) { state.pending = false; requestSuggest(); }
-}
+  if (state.controller) state.controller.abort(); // ข้อมูลใหม่มาแล้ว ยกเลิกรอบเก่าที่ยังคิดไม่เสร็จ
+  const ctrl = new AbortController();
+  state.controller = ctrl;
+  const t0 = performance.now();
+  let first = true;
+  const fresh = new Set();
+  $('shead').classList.add('busy');
+  $('sStatus').textContent = 'กำลังวิเคราะห์…';
+  document.querySelectorAll('.cat').forEach((el) => {
+    el.classList.add('stale');
+    if (!el.querySelector('.opt')) el.querySelector('.list').innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  });
 
-function renderSuggestions(r) {
-  for (const cat of Object.keys(COLORS)) {
-    const list = document.querySelector(`.cat[data-cat="${cat}"] .list`);
-    const items = r[cat] || [];
-    list.innerHTML = items.length ? '' : '<div class="none">ยังไม่มีข้อเสนอ</div>';
-    items.forEach((it, i) => {
-      const b = document.createElement('button');
-      b.className = 'opt' + (i === 0 ? ' top' : '');
-      b.style.borderColor = i === 0 ? COLORS[cat] : '';
-      const pct = Math.round(it.p * 100);
-      b.innerHTML = `<div class="t">${esc(it.text)}</div><span class="pct" style="color:${COLORS[cat]}">${pct}%</span>`
-        + (it.why ? `<div class="why">${esc(it.why)}</div>` : '')
-        + `<div class="bar"><b style="width:${pct}%;background:${COLORS[cat]}"></b></div>`;
-      b.onclick = () => select(cat, it);
-      list.appendChild(b);
+  try {
+    const res = await fetch('/api/rx-suggest', {
+      method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: state.sessionId, transcript: state.segments.map((s) => s.text).join(' '), selected: state.selected }),
     });
+    if (res.status === 401) return location.replace('/login.html');
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === 'item') {
+          if (first) { first = false; $('sFirst').innerHTML = ((performance.now() - t0) / 1000).toFixed(1) + '<em>วิ</em>'; }
+          if (!fresh.has(ev.cat)) { fresh.add(ev.cat); state.lists[ev.cat] = []; document.querySelector(`.cat[data-cat="${ev.cat}"]`).classList.remove('stale'); }
+          state.lists[ev.cat].push(ev);
+          renderCat(ev.cat);
+        } else if (ev.type === 'done') {
+          setMode(ev.source);
+          $('sStatus').textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH')} · ครบใน ${(ev.latency_ms / 1000).toFixed(1)} วิ` + (ev.warning ? ' · ' + ev.warning : '');
+        }
+      }
+    }
+    document.querySelectorAll('.cat').forEach((el) => {
+      el.classList.remove('stale');
+      if (!fresh.has(el.dataset.cat) && !el.querySelector('.opt')) el.querySelector('.list').innerHTML = '<div class="none">ยังไม่มีข้อเสนอ</div>';
+    });
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    $('sStatus').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
   }
+  if (state.controller === ctrl) $('shead').classList.remove('busy');
 }
 
 async function select(category, it) {
   if (state.selected.some((s) => s.text === it.text)) return;
   state.selected.push({ category, text: it.text, p: it.p });
+  state.lists[category] = (state.lists[category] || []).filter((x) => x.text !== it.text);
+  renderCat(category);
   renderSelected();
   const id = await ensureSession();
-  api('/api/rx-session', { action: 'select', session_id: id, category, text: it.text, probability: it.p });
+  api('/api/rx-session', { action: 'select', session_id: id, category, text: it.text, probability: it.p }).catch(() => {});
   requestSuggest();
 }
 
 function unselect(text) {
   state.selected = state.selected.filter((s) => s.text !== text);
   renderSelected();
-  if (state.sessionId) api('/api/rx-session', { action: 'unselect', session_id: state.sessionId, text });
+  if (state.sessionId) api('/api/rx-session', { action: 'unselect', session_id: state.sessionId, text }).catch(() => {});
   requestSuggest();
 }
 
 function renderSelected() {
   const box = $('selected');
-  box.innerHTML = state.selected.length ? '' : '<span class="none">ยังไม่มี</span>';
+  box.innerHTML = state.selected.length ? '' : '<span class="none">ยังไม่มี แตะข้อเสนอที่เห็นด้วยเพื่อยืนยัน</span>';
   for (const s of state.selected) {
-    const c = document.createElement('span');
-    c.className = 'sel';
-    c.style.background = COLORS[s.category];
-    c.innerHTML = `${esc(s.text)} <button title="เอาออก">×</button>`;
-    c.querySelector('button').onclick = () => unselect(s.text);
-    box.appendChild(c);
+    const c = CAT[s.category];
+    const el = document.createElement('span');
+    el.className = 'sel';
+    el.style.background = c.color;
+    el.innerHTML = svg(c.icon) + esc(s.text) + `<button title="เอาออก">${svg('x')}</button>`;
+    el.querySelector('button').onclick = () => unselect(s.text);
+    box.appendChild(el);
   }
 }
 
 function setMode(source) {
   const m = $('mode');
   m.className = 'chip ' + (source === 'ai' ? 'ai' : 'demo');
-  m.textContent = source === 'ai' ? 'เชื่อม AI แล้ว' : 'โหมดสาธิต (ยังไม่เชื่อม AI)';
+  m.textContent = source === 'ai' ? 'เชื่อม AI แล้ว' : 'โหมดสาธิต';
 }
 
-// ---------- ไมโครโฟน: Web Speech API ----------
+// ---------- ไมโครโฟน + ภาพคลื่นเสียง ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null;
+let rec = null, audio = null;
 if (!SR) {
   $('noSpeech').style.display = 'block';
   $('mic').disabled = true; $('mic').style.opacity = .5;
 } else {
   rec = new SR();
-  rec.lang = 'th-TH';
-  rec.continuous = true;
-  rec.interimResults = true;
+  rec.lang = 'th-TH'; rec.continuous = true; rec.interimResults = true;
   rec.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) addSegment(r[0].transcript);
-      else interim += r[0].transcript;
+      if (r.isFinal) addSegment(r[0].transcript); else interim += r[0].transcript;
     }
     $('interim').textContent = interim;
     if (interim) $('empty').style.display = 'none';
   };
-  rec.onerror = (e) => {
-    if (e.error === 'not-allowed') { alert('กรุณาอนุญาตให้เว็บใช้ไมโครโฟน'); setListening(false); }
-  };
-  // Chrome หยุดฟังเองเมื่อเงียบนาน ถ้ายังอยู่ในโหมดฟังให้เริ่มใหม่อัตโนมัติ
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { alert('กรุณาอนุญาตให้เว็บใช้ไมโครโฟน'); setListening(false); } };
   rec.onend = () => { if (state.listening) { try { rec.start(); } catch {} } };
+}
+
+async function startViz() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new AudioContext();
+    const an = ctx.createAnalyser(); an.fftSize = 128;
+    ctx.createMediaStreamSource(stream).connect(an);
+    audio = { stream, ctx, an, data: new Uint8Array(an.frequencyBinCount) };
+    drawViz();
+  } catch {}
+}
+function stopViz() {
+  if (!audio) return;
+  audio.stream.getTracks().forEach((t) => t.stop());
+  audio.ctx.close();
+  audio = null;
+  const c = $('viz'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+function drawViz() {
+  if (!audio) return;
+  const c = $('viz'), g = c.getContext('2d');
+  c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+  audio.an.getByteFrequencyData(audio.data);
+  const n = 48, w = c.width / n, grad = g.createLinearGradient(0, 0, c.width, 0);
+  grad.addColorStop(0, '#1B2F72'); grad.addColorStop(.55, '#2563B5'); grad.addColorStop(1, '#00AEEF');
+  g.clearRect(0, 0, c.width, c.height); g.fillStyle = grad;
+  for (let i = 0; i < n; i++) {
+    const v = audio.data[Math.floor(i * audio.data.length / n / 1.4)] / 255;
+    const h = Math.max(3 * devicePixelRatio, v * c.height);
+    g.beginPath(); g.roundRect(i * w + w * .2, (c.height - h) / 2, w * .6, h, w * .3); g.fill();
+  }
+  requestAnimationFrame(drawViz);
 }
 
 function setListening(on) {
   state.listening = on;
   $('mic').classList.toggle('on', on);
-  $('micLabel').textContent = on ? 'หยุดฟัง' : 'เริ่มฟัง';
-  if (!on) $('interim').textContent = '';
+  $('mic').innerHTML = svg(on ? 'stop' : 'mic');
+  $('micTitle').textContent = on ? 'กำลังฟัง… พูดได้เลย' : 'แตะไมโครโฟนเพื่อเริ่มฟัง';
+  $('micSub').textContent = on ? 'แตะอีกครั้งเพื่อหยุด' : 'ถอดเสียงภาษาไทยแบบสด แล้ววิเคราะห์ทุกครั้งที่จบประโยค';
+  if (!on) { $('interim').textContent = ''; stopViz(); } else startViz();
 }
 
 $('mic').onclick = async () => {
@@ -294,20 +492,20 @@ $('mic').onclick = async () => {
   try { rec.start(); } catch {}
 };
 
-$('typeForm').onsubmit = (e) => {
-  e.preventDefault();
-  addSegment($('typeInput').value);
-  $('typeInput').value = '';
-};
+$('typeForm').onsubmit = (e) => { e.preventDefault(); addSegment($('typeInput').value); $('typeInput').value = ''; };
 
 $('newCase').onclick = () => {
-  if (state.segments.length && !confirm('เริ่มเคสใหม่? เคสปัจจุบันถูกบันทึกไว้แล้ว')) return;
+  if (state.segments.length && !confirm('เริ่มเคสใหม่? เคสปัจจุบันบันทึกไว้แล้ว')) return;
   if (state.listening) { setListening(false); rec.stop(); }
-  Object.assign(state, { sessionId: null, segments: [], selected: [] });
+  if (state.controller) state.controller.abort();
+  Object.assign(state, { sessionId: null, segments: [], selected: [], startedAt: null, lists: {} });
+  document.querySelectorAll('.seg').forEach((n) => n.remove());
+  $('empty').style.display = 'block';
   $('caseId').textContent = 'ยังไม่เริ่มเคส';
-  renderTranscript(); renderSelected(); renderSuggestions({});
+  ['sSeg'].forEach((k) => ($(k).textContent = '0')); $('sTime').textContent = '00:00'; $('sFirst').textContent = '–';
+  renderSelected();
   $('summary').textContent = 'กด "สรุปเคส" เมื่อให้คำปรึกษาเสร็จ'; $('summary').className = 'none';
-  $('suggestStatus').textContent = 'รอบทสนทนา';
+  runSuggest();
 };
 
 $('summarize').onclick = async () => {
@@ -316,11 +514,16 @@ $('summarize').onclick = async () => {
   const r = await api('/api/rx-summary', { session_id: state.sessionId });
   $('summary').textContent = r.ok ? r.summary : (r.message || 'สรุปไม่สำเร็จ');
 };
-
 $('copy').onclick = () => navigator.clipboard.writeText($('summary').textContent);
+$('logout').onclick = async () => { await fetch('/api/auth', { method: 'DELETE' }); location.replace('/login.html'); };
 
-// เรียกครั้งแรกเพื่อดูว่าเชื่อม AI แล้วหรือยัง
-api('/api/rx-suggest', { transcript: '' }).then((r) => { setMode(r.source); renderSuggestions(r); $('suggestStatus').textContent = 'คำถามตั้งต้น · เริ่มฟังเพื่อรับข้อเสนอตามเคส'; });
+// ---------- เริ่มต้น: ตรวจการเข้าสู่ระบบก่อนแสดงหน้า ----------
+fetch('/api/auth').then((r) => r.json()).then((r) => {
+  if (!r.ok) return location.replace('/login.html');
+  document.body.classList.add('ready');
+  renderSelected();
+  runSuggest();
+});
 </script>
 </body>
 </html>

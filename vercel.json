@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/rx-suggest.js": { "maxDuration": 30 },
+    "api/rx-summary.js": { "maxDuration": 30 }
+  }
+}

@@ -1,30 +1,33 @@
-# เช็คชื่อเข้าเรียน (checkin-app)
+# Pharmacy apps on Vercel + Neon
 
-แอปตัวอย่างสามชั้น: หน้าเว็บ + backend + ฐานข้อมูล บน Vercel และ Neon (ฟรีทั้งหมด)
+โปรเจกต์ทดลองสถาปัตยกรรมสามชั้น (หน้าเว็บ + backend + ฐานข้อมูล) บนแพ็กเกจฟรีของ Vercel และ Neon มีสองแอปอยู่ใน repo เดียวกัน
 
-## เทียบกับ Google Apps Script
+## 1. Rx Copilot — ผู้ช่วยเภสัชกรขณะให้คำปรึกษา (`/`)
 
-| ของเดิม (Google) | ของใหม่ | ไฟล์ในโปรเจกต์นี้ |
+กดเริ่มฟัง ระบบถอดเสียงภาษาไทยแบบสด แล้วเสนอแนะ 4 หมวดระหว่างสนทนา เรียงจากความน่าจะเป็นมากไปน้อย
+(คำถามถัดไป · ภาวะที่เป็นไปได้ · สัญญาณอันตราย · ทางเลือกการดูแล) เภสัชกรแตะยืนยันรายการที่เห็นด้วย
+รายการนั้นจะกลายเป็นบริบทของข้อเสนอรอบถัดไป จบเคสกดสรุปเป็นบันทึก SOAP
+
+| ชั้น | ไฟล์ | หน้าที่ |
 |---|---|---|
-| `Index.html` ใน Apps Script | หน้าเว็บบน Vercel | `index.html`, `teacher.html` |
-| ฟังก์ชันใน `Code.gs` | ไฟล์ใน `/api` (หนึ่งไฟล์ หนึ่งฟังก์ชัน) | `api/checkin.js`, `api/list.js` |
-| `google.script.run.checkin(data)` | `fetch('/api/checkin', {...})` | ใน `index.html` |
-| Google Sheet หนึ่งแท็บ | ตาราง `checkins` ใน Neon Postgres | ดู `schema.sql` |
-| `SpreadsheetApp...appendRow()` | `INSERT INTO checkins ...` | `api/checkin.js` |
-| Script Properties | Environment Variables ใน Vercel | `DATABASE_URL`, `TEACHER_PIN` |
-| กด Deploy ใน editor | `git push` แล้ว Vercel deploy ให้เอง | - |
+| หน้าเว็บ | `index.html` | ไมโครโฟน (Web Speech API, th-TH), แสดงข้อเสนอ, เลือก, สรุป |
+| backend | `api/rx-session.js` | สร้างเคส, บันทึกประโยค, บันทึกการเลือก, ดูเคสย้อนหลัง |
+| backend | `api/rx-suggest.js` | ส่งบทสนทนาให้ AI แล้วคืนข้อเสนอที่เรียงลำดับแล้ว |
+| backend | `api/rx-summary.js` | สรุปเคสเป็น SOAP |
+| ใช้ร่วม | `lib/ai.js`, `lib/demo.js`, `lib/db.js` | ตัวเรียก AI, โหมดสาธิต, ตัวเชื่อมฐานข้อมูล |
+| ฐานข้อมูล | ตาราง `rx_sessions`, `rx_segments`, `rx_suggestions` (JSONB), `rx_selections` | เก็บทุกเคสไว้ทบทวนและทำวิจัย |
 
-## วิธีใช้
+### เชื่อม AI (ตั้งใน Vercel → Settings → Environment Variables แล้ว Redeploy)
 
-- นักศึกษา: เปิด `https://<โดเมน>/?class=PM360` (ทำเป็น QR ติดหน้าห้องได้)
-- อาจารย์: เปิด `https://<โดเมน>/teacher.html` ใส่รหัสวิชาและ PIN
+- `AI_API_KEY` — คีย์ของผู้ให้บริการ (ไม่ตั้ง = โหมดสาธิตที่ใช้กฎคำสำคัญ)
+- `AI_BASE_URL` — endpoint แบบ OpenAI-compatible เช่น `https://api.openai.com/v1`
+- `AI_MODEL` — ชื่อโมเดล
 
-## ค่าที่ต้องตั้งใน Vercel (Settings → Environment Variables)
+## 2. เช็คชื่อเข้าเรียน (`/checkin.html`, `/teacher.html`)
 
-- `DATABASE_URL` — connection string จาก Neon
-- `TEACHER_PIN` — PIN สำหรับหน้าอาจารย์
+- นักศึกษา: `/checkin.html?class=PM360`
+- อาจารย์: `/teacher.html` ใส่รหัสวิชาและ PIN
 
-## จุดที่ฐานข้อมูลช่วยแทนโค้ด
+## ค่าที่ต้องมีใน Vercel
 
-ตาราง `checkins` มีกฎ `UNIQUE (class_code, student_id)` นักศึกษาคนเดียวจึงเช็คชื่อซ้ำในวิชาเดียวกันไม่ได้
-ต่อให้กดพร้อมกันสองเครื่อง ฐานข้อมูลก็กันให้เอง ไม่ต้องเขียนโค้ดวนหาแถวซ้ำแบบใน Sheet
+`DATABASE_URL` (Neon), `TEACHER_PIN` และค่า AI สามตัวข้างบนเมื่อพร้อม

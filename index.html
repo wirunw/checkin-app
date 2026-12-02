@@ -3,100 +3,324 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เช็คชื่อเข้าเรียน</title>
+<title>Rx Copilot · ผู้ช่วยเภสัชกร</title>
 <style>
+  :root {
+    --bg: #f3f5f9; --card: #fff; --ink: #1b1f24; --muted: #667085; --line: #e4e7ec;
+    --q: #3b6fe0; --c: #7c5cd6; --r: #d64545; --m: #1f9d63;
+  }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, "Sarabun", "Noto Sans Thai", sans-serif; background: #f4f6fb; margin: 0; padding: 24px 16px; color: #1b1f24; }
-  .card { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 28px 24px; box-shadow: 0 4px 20px rgba(0,0,0,.06); }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  .sub { color: #667085; font-size: 14px; margin-bottom: 22px; }
-  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
-  input { width: 100%; padding: 12px 14px; font-size: 16px; border: 1px solid #d0d5dd; border-radius: 10px; }
-  input:focus { outline: none; border-color: #3b6fe0; box-shadow: 0 0 0 3px rgba(59,111,224,.15); }
-  button { width: 100%; margin-top: 22px; padding: 14px; font-size: 16px; font-weight: 600; color: #fff; background: #3b6fe0; border: 0; border-radius: 10px; cursor: pointer; }
-  button:disabled { opacity: .6; }
-  .msg { margin-top: 18px; padding: 12px 14px; border-radius: 10px; font-size: 15px; display: none; }
-  .ok { background: #e7f6ec; color: #1e7a3c; display: block; }
-  .warn { background: #fff6e0; color: #8a6100; display: block; }
-  .err { background: #fdecec; color: #b42318; display: block; }
-  .foot { text-align: center; margin-top: 18px; font-size: 13px; }
-  .foot a { color: #667085; }
+  body { margin: 0; font-family: -apple-system, "Sarabun", "Noto Sans Thai", sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; background: #0f1b2d; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  header h1 span { font-weight: 400; opacity: .7; font-size: 14px; margin-left: 6px; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
+  .chip.ai { background: #1f9d63; } .chip.demo { background: #b7791f; }
+  .spacer { flex: 1; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; }
+  .btn-ghost { background: rgba(255,255,255,.12); color: #fff; }
+  .btn-mic { background: #3b6fe0; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .btn-mic.on { background: #d64545; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  .btn-mic.on .dot { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+
+  main { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.25fr); gap: 16px; padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border-radius: 14px; box-shadow: 0 2px 12px rgba(16,24,40,.06); padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  #transcript { min-height: 260px; max-height: 52vh; overflow-y: auto; font-size: 16px; line-height: 1.7; }
+  .seg { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .seg time { color: var(--muted); font-size: 12px; margin-right: 8px; }
+  .interim { color: var(--muted); font-style: italic; padding: 6px 0; }
+  .empty { color: var(--muted); font-size: 14px; padding: 20px 0; text-align: center; }
+  .typebar { display: flex; gap: 8px; margin-top: 12px; }
+  .typebar input { flex: 1; padding: 10px 12px; font-size: 15px; border: 1px solid #d0d5dd; border-radius: 10px; }
+  .typebar button { background: #eef2fb; color: var(--q); }
+
+  .suggest-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+  .spin { width: 14px; height: 14px; border: 2px solid #cfd6e4; border-top-color: var(--q); border-radius: 50%; animation: rot .8s linear infinite; display: none; }
+  .busy .spin { display: inline-block; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .grid4 { grid-template-columns: 1fr; } }
+  .cat { border-radius: 12px; border: 1px solid var(--line); padding: 10px; background: #fcfcfd; }
+  .cat h3 { font-size: 13px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+  .cat h3 i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .opt { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-weight: 400; color: var(--ink); position: relative; transition: transform .1s, box-shadow .1s; animation: fade .35s ease; }
+  .opt:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(16,24,40,.08); }
+  .opt.top { border-width: 2px; }
+  .opt .t { font-size: 14px; line-height: 1.4; padding-right: 44px; }
+  .opt .pct { position: absolute; right: 10px; top: 8px; font-size: 13px; font-weight: 700; }
+  .opt .why { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .bar { height: 4px; background: #eef0f4; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  .bar b { display: block; height: 100%; border-radius: 4px; transition: width .4s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .none { font-size: 13px; color: var(--muted); padding: 4px 2px; }
+
+  #selected { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .sel { font-size: 13px; padding: 5px 10px; border-radius: 999px; color: #fff; display: flex; gap: 6px; align-items: center; }
+  .sel button { background: transparent; color: #fff; padding: 0 2px; font-size: 14px; }
+  #summary { white-space: pre-wrap; font-size: 14px; line-height: 1.6; background: #f8f9fb; border-radius: 10px; padding: 12px; min-height: 60px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-soft { background: #eef2fb; color: var(--q); }
+  .notice { background: #fff6e0; color: #8a6100; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; display: none; }
+  footer { max-width: 1400px; margin: 0 auto; padding: 0 20px 30px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .full { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>เช็คชื่อเข้าเรียน</h1>
-  <div class="sub" id="subtitle">กรอกข้อมูลแล้วกดเช็คชื่อ</div>
+<header>
+  <h1>Rx Copilot <span>ผู้ช่วยเภสัชกรขณะให้คำปรึกษา</span></h1>
+  <span class="chip" id="mode">กำลังตรวจสอบ…</span>
+  <span class="chip" id="caseId">ยังไม่เริ่มเคส</span>
+  <div class="spacer"></div>
+  <button class="btn-ghost" id="newCase">เริ่มเคสใหม่</button>
+  <button class="btn-mic" id="mic"><span class="dot"></span><span id="micLabel">เริ่มฟัง</span></button>
+</header>
 
-  <form id="form">
-    <label for="class_code">รหัสวิชา</label>
-    <input id="class_code" placeholder="เช่น PM360" required>
+<main>
+  <section class="card">
+    <h2>บทสนทนา <small id="segCount">0 ประโยค</small></h2>
+    <div class="notice" id="noSpeech">เบราว์เซอร์นี้ถอดเสียงภาษาไทยแบบสดไม่ได้ ใช้ Google Chrome บนคอมพิวเตอร์หรือ Android หรือพิมพ์ในช่องด้านล่างแทน</div>
+    <div id="transcript"><div class="empty" id="empty">กด "เริ่มฟัง" แล้วสนทนากับผู้รับบริการตามปกติ<br>ระบบจะถอดเสียงและเสนอแนะไปพร้อมกัน</div><div class="interim" id="interim"></div></div>
+    <form class="typebar" id="typeForm">
+      <input id="typeInput" placeholder="พิมพ์แทนการพูด เช่น ลูกอายุ 5 ขวบ ไอมีน้ำมูกมา 2 วัน" autocomplete="off">
+      <button type="submit">ส่ง</button>
+    </form>
+  </section>
 
-    <label for="student_id">รหัสนักศึกษา</label>
-    <input id="student_id" inputmode="numeric" placeholder="เช่น 6612345678" required>
+  <section class="card" id="suggestCard">
+    <h2>ข้อเสนอแนะ <small>เรียงจากความน่าจะเป็นมากไปน้อย · แตะเพื่อยืนยัน</small></h2>
+    <div class="suggest-head" id="suggestHead"><span class="spin"></span><span id="suggestStatus">รอบทสนทนา</span></div>
+    <div class="grid4">
+      <div class="cat" data-cat="questions"><h3><i style="background:var(--q)"></i>คำถามถัดไป</h3><div class="list"></div></div>
+      <div class="cat" data-cat="conditions"><h3><i style="background:var(--c)"></i>ภาวะที่เป็นไปได้</h3><div class="list"></div></div>
+      <div class="cat" data-cat="red_flags"><h3><i style="background:var(--r)"></i>สัญญาณอันตราย / ส่งต่อ</h3><div class="list"></div></div>
+      <div class="cat" data-cat="recommendations"><h3><i style="background:var(--m)"></i>ทางเลือกการดูแล</h3><div class="list"></div></div>
+    </div>
+  </section>
 
-    <label for="full_name">ชื่อ-นามสกุล</label>
-    <input id="full_name" placeholder="ชื่อ นามสกุล" required>
+  <section class="card full">
+    <h2>สิ่งที่เภสัชกรยืนยันแล้ว <small>ใช้เป็นบริบทให้ข้อเสนอรอบถัดไป</small></h2>
+    <div id="selected"><span class="none">ยังไม่มี</span></div>
+    <h2 style="margin-top:18px">บันทึกเคส (SOAP)</h2>
+    <div id="summary" class="none">กด "สรุปเคส" เมื่อให้คำปรึกษาเสร็จ</div>
+    <div class="row">
+      <button class="btn-soft" id="summarize">สรุปเคส</button>
+      <button class="btn-soft" id="copy">คัดลอก</button>
+    </div>
+  </section>
+</main>
 
-    <button id="btn" type="submit">เช็คชื่อ</button>
-  </form>
-  <div class="msg" id="msg"></div>
-</div>
-<div class="foot"><a href="/teacher.html">สำหรับอาจารย์</a></div>
+<footer>
+  เครื่องมือนี้เป็นต้นแบบเพื่อช่วยเภสัชกรคิด ไม่ใช่การวินิจฉัย การตัดสินใจสุดท้ายเป็นของเภสัชกร ·
+  หลีกเลี่ยงการพูดชื่อหรือข้อมูลที่ระบุตัวผู้รับบริการ ·
+  การถอดเสียงใช้บริการของเบราว์เซอร์ (Chrome ส่งเสียงไปประมวลผลที่ Google)
+</footer>
 
 <script>
-  // ถ้าเปิดลิงก์แบบ ?class=PM360 จะกรอกรหัสวิชาให้อัตโนมัติ (ใช้ทำ QR ติดหน้าห้องได้)
-  const params = new URLSearchParams(location.search);
-  const presetClass = params.get('class');
-  if (presetClass) {
-    const el = document.getElementById('class_code');
-    el.value = presetClass.toUpperCase();
-    el.readOnly = true;
-    document.getElementById('subtitle').textContent = 'วิชา ' + el.value;
+const COLORS = { questions: 'var(--q)', conditions: 'var(--c)', red_flags: 'var(--r)', recommendations: 'var(--m)' };
+const state = { sessionId: null, segments: [], selected: [], listening: false, inflight: false, pending: false, lastCall: 0 };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  return res.json();
+}
+
+async function ensureSession() {
+  if (state.sessionId) return state.sessionId;
+  const r = await api('/api/rx-session', { action: 'create' });
+  state.sessionId = r.id;
+  $('caseId').textContent = 'เคส ' + r.id.slice(0, 8);
+  return r.id;
+}
+
+// ---------- บทสนทนา ----------
+function renderTranscript() {
+  $('empty').style.display = state.segments.length ? 'none' : 'block';
+  const box = $('transcript');
+  box.querySelectorAll('.seg').forEach((n) => n.remove());
+  const interim = $('interim');
+  for (const s of state.segments) {
+    const d = document.createElement('div');
+    d.className = 'seg';
+    d.innerHTML = `<time>${s.time}</time>${esc(s.text)}`;
+    box.insertBefore(d, interim);
   }
+  $('segCount').textContent = state.segments.length + ' ประโยค';
+  box.scrollTop = box.scrollHeight;
+}
 
-  const form = document.getElementById('form');
-  const btn = document.getElementById('btn');
-  const msg = document.getElementById('msg');
+async function addSegment(text) {
+  text = text.trim();
+  if (!text) return;
+  const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  state.segments.push({ text, time });
+  renderTranscript();
+  const id = await ensureSession();
+  api('/api/rx-session', { action: 'segment', session_id: id, text });
+  requestSuggest();
+}
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    btn.disabled = true;
-    btn.textContent = 'กำลังบันทึก...';
-    msg.className = 'msg';
+// ---------- ข้อเสนอแนะ ----------
+function requestSuggest() {
+  if (state.inflight) { state.pending = true; return; }
+  const wait = Math.max(0, 2500 - (Date.now() - state.lastCall));
+  clearTimeout(state.timer);
+  state.timer = setTimeout(runSuggest, wait);
+}
 
-    // เทียบกับของเดิม: google.script.run.withSuccessHandler(...).checkin(data)
-    try {
-      const res = await fetch('/api/checkin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          class_code: document.getElementById('class_code').value,
-          student_id: document.getElementById('student_id').value,
-          full_name: document.getElementById('full_name').value,
-        }),
-      });
-      const data = await res.json();
-      if (data.ok && !data.duplicate) {
-        const t = new Date(data.checked_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-        msg.textContent = '✓ ' + data.message + ' เวลา ' + t + ' น.';
-        msg.className = 'msg ok';
-        document.getElementById('student_id').value = '';
-        document.getElementById('full_name').value = '';
-      } else if (data.ok && data.duplicate) {
-        msg.textContent = data.message;
-        msg.className = 'msg warn';
-      } else {
-        msg.textContent = data.message;
-        msg.className = 'msg err';
-      }
-    } catch {
-      msg.textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
-      msg.className = 'msg err';
+async function runSuggest() {
+  if (!state.segments.length && !state.selected.length) return;
+  state.inflight = true; state.lastCall = Date.now();
+  $('suggestHead').classList.add('busy');
+  $('suggestStatus').textContent = 'กำลังวิเคราะห์…';
+  try {
+    const r = await api('/api/rx-suggest', {
+      session_id: state.sessionId,
+      transcript: state.segments.map((s) => s.text).join(' '),
+      selected: state.selected,
+    });
+    renderSuggestions(r);
+    setMode(r.source);
+    $('suggestStatus').textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH')} · ${r.latency_ms} ms` + (r.warning ? ' · ' + r.warning : '');
+  } catch {
+    $('suggestStatus').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';
+  }
+  $('suggestHead').classList.remove('busy');
+  state.inflight = false;
+  if (state.pending) { state.pending = false; requestSuggest(); }
+}
+
+function renderSuggestions(r) {
+  for (const cat of Object.keys(COLORS)) {
+    const list = document.querySelector(`.cat[data-cat="${cat}"] .list`);
+    const items = r[cat] || [];
+    list.innerHTML = items.length ? '' : '<div class="none">ยังไม่มีข้อเสนอ</div>';
+    items.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (i === 0 ? ' top' : '');
+      b.style.borderColor = i === 0 ? COLORS[cat] : '';
+      const pct = Math.round(it.p * 100);
+      b.innerHTML = `<div class="t">${esc(it.text)}</div><span class="pct" style="color:${COLORS[cat]}">${pct}%</span>`
+        + (it.why ? `<div class="why">${esc(it.why)}</div>` : '')
+        + `<div class="bar"><b style="width:${pct}%;background:${COLORS[cat]}"></b></div>`;
+      b.onclick = () => select(cat, it);
+      list.appendChild(b);
+    });
+  }
+}
+
+async function select(category, it) {
+  if (state.selected.some((s) => s.text === it.text)) return;
+  state.selected.push({ category, text: it.text, p: it.p });
+  renderSelected();
+  const id = await ensureSession();
+  api('/api/rx-session', { action: 'select', session_id: id, category, text: it.text, probability: it.p });
+  requestSuggest();
+}
+
+function unselect(text) {
+  state.selected = state.selected.filter((s) => s.text !== text);
+  renderSelected();
+  if (state.sessionId) api('/api/rx-session', { action: 'unselect', session_id: state.sessionId, text });
+  requestSuggest();
+}
+
+function renderSelected() {
+  const box = $('selected');
+  box.innerHTML = state.selected.length ? '' : '<span class="none">ยังไม่มี</span>';
+  for (const s of state.selected) {
+    const c = document.createElement('span');
+    c.className = 'sel';
+    c.style.background = COLORS[s.category];
+    c.innerHTML = `${esc(s.text)} <button title="เอาออก">×</button>`;
+    c.querySelector('button').onclick = () => unselect(s.text);
+    box.appendChild(c);
+  }
+}
+
+function setMode(source) {
+  const m = $('mode');
+  m.className = 'chip ' + (source === 'ai' ? 'ai' : 'demo');
+  m.textContent = source === 'ai' ? 'เชื่อม AI แล้ว' : 'โหมดสาธิต (ยังไม่เชื่อม AI)';
+}
+
+// ---------- ไมโครโฟน: Web Speech API ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (!SR) {
+  $('noSpeech').style.display = 'block';
+  $('mic').disabled = true; $('mic').style.opacity = .5;
+} else {
+  rec = new SR();
+  rec.lang = 'th-TH';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) addSegment(r[0].transcript);
+      else interim += r[0].transcript;
     }
-    btn.disabled = false;
-    btn.textContent = 'เช็คชื่อ';
-  });
+    $('interim').textContent = interim;
+    if (interim) $('empty').style.display = 'none';
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed') { alert('กรุณาอนุญาตให้เว็บใช้ไมโครโฟน'); setListening(false); }
+  };
+  // Chrome หยุดฟังเองเมื่อเงียบนาน ถ้ายังอยู่ในโหมดฟังให้เริ่มใหม่อัตโนมัติ
+  rec.onend = () => { if (state.listening) { try { rec.start(); } catch {} } };
+}
+
+function setListening(on) {
+  state.listening = on;
+  $('mic').classList.toggle('on', on);
+  $('micLabel').textContent = on ? 'หยุดฟัง' : 'เริ่มฟัง';
+  if (!on) $('interim').textContent = '';
+}
+
+$('mic').onclick = async () => {
+  if (!rec) return;
+  if (state.listening) { setListening(false); rec.stop(); return; }
+  await ensureSession();
+  setListening(true);
+  try { rec.start(); } catch {}
+};
+
+$('typeForm').onsubmit = (e) => {
+  e.preventDefault();
+  addSegment($('typeInput').value);
+  $('typeInput').value = '';
+};
+
+$('newCase').onclick = () => {
+  if (state.segments.length && !confirm('เริ่มเคสใหม่? เคสปัจจุบันถูกบันทึกไว้แล้ว')) return;
+  if (state.listening) { setListening(false); rec.stop(); }
+  Object.assign(state, { sessionId: null, segments: [], selected: [] });
+  $('caseId').textContent = 'ยังไม่เริ่มเคส';
+  renderTranscript(); renderSelected(); renderSuggestions({});
+  $('summary').textContent = 'กด "สรุปเคส" เมื่อให้คำปรึกษาเสร็จ'; $('summary').className = 'none';
+  $('suggestStatus').textContent = 'รอบทสนทนา';
+};
+
+$('summarize').onclick = async () => {
+  if (!state.sessionId) return alert('ยังไม่มีเคส');
+  $('summary').className = ''; $('summary').textContent = 'กำลังสรุป…';
+  const r = await api('/api/rx-summary', { session_id: state.sessionId });
+  $('summary').textContent = r.ok ? r.summary : (r.message || 'สรุปไม่สำเร็จ');
+};
+
+$('copy').onclick = () => navigator.clipboard.writeText($('summary').textContent);
+
+// เรียกครั้งแรกเพื่อดูว่าเชื่อม AI แล้วหรือยัง
+api('/api/rx-suggest', { transcript: '' }).then((r) => { setMode(r.source); renderSuggestions(r); $('suggestStatus').textContent = 'คำถามตั้งต้น · เริ่มฟังเพื่อรับข้อเสนอตามเคส'; });
 </script>
 </body>
 </html>

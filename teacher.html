@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายชื่อผู้เช็คชื่อ (อาจารย์)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Sarabun", "Noto Sans Thai", sans-serif; background: #f4f6fb; margin: 0; padding: 24px 16px; color: #1b1f24; }
+  .card { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,.06); }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input { flex: 1; min-width: 140px; padding: 11px 13px; font-size: 16px; border: 1px solid #d0d5dd; border-radius: 10px; }
+  button { padding: 11px 18px; font-size: 15px; font-weight: 600; color: #fff; background: #3b6fe0; border: 0; border-radius: 10px; cursor: pointer; }
+  button.ghost { background: #fff; color: #3b6fe0; border: 1px solid #3b6fe0; }
+  .stat { margin: 20px 0 10px; font-size: 15px; color: #475467; display: flex; justify-content: space-between; align-items: center; }
+  .stat b { font-size: 28px; color: #1b1f24; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eaecf0; }
+  th { color: #667085; font-weight: 600; font-size: 13px; }
+  .err { color: #b42318; margin-top: 14px; }
+  .hint { color: #98a2b3; font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>รายชื่อผู้เช็คชื่อ</h1>
+  <div class="row">
+    <input id="cls" placeholder="รหัสวิชา เช่น PM360">
+    <input id="pin" type="password" placeholder="PIN อาจารย์">
+    <button id="load">ดูรายชื่อ</button>
+  </div>
+  <div class="err" id="err"></div>
+
+  <div id="result" style="display:none">
+    <div class="stat">
+      <span>เช็คชื่อแล้ว <b id="count">0</b> คน</span>
+      <button class="ghost" id="csv">ดาวน์โหลด CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>รหัสนักศึกษา</th><th>ชื่อ-นามสกุล</th><th>เวลา</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="hint">หน้านี้อัปเดตเองทุก 10 วินาที</div>
+  </div>
+</div>
+
+<script>
+  let timer = null;
+  let lastRows = [];
+
+  const fmt = (iso) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  async function load() {
+    const cls = document.getElementById('cls').value.trim();
+    const pin = document.getElementById('pin').value;
+    const err = document.getElementById('err');
+    err.textContent = '';
+    if (!cls || !pin) { err.textContent = 'กรอกรหัสวิชาและ PIN'; return; }
+
+    const res = await fetch('/api/list?class=' + encodeURIComponent(cls) + '&pin=' + encodeURIComponent(pin));
+    const data = await res.json();
+    if (!data.ok) {
+      err.textContent = data.message;
+      document.getElementById('result').style.display = 'none';
+      clearInterval(timer);
+      return;
+    }
+    lastRows = data.rows;
+    document.getElementById('count').textContent = data.count;
+    document.getElementById('tbody').innerHTML = data.rows.map((r, i) =>
+      `<tr><td>${i + 1}</td><td>${esc(r.student_id)}</td><td>${esc(r.full_name)}</td><td>${fmt(r.checked_at)}</td></tr>`
+    ).join('');
+    document.getElementById('result').style.display = 'block';
+  }
+
+  document.getElementById('load').addEventListener('click', () => {
+    clearInterval(timer);
+    load();
+    timer = setInterval(load, 10000);
+  });
+
+  document.getElementById('csv').addEventListener('click', () => {
+    const cls = document.getElementById('cls').value.trim().toUpperCase();
+    const lines = ['ลำดับ,รหัสนักศึกษา,ชื่อ-นามสกุล,เวลา'];
+    lastRows.forEach((r, i) => lines.push([i + 1, r.student_id, '"' + r.full_name.replace(/"/g, '""') + '"', fmt(r.checked_at)].join(',')));
+    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'checkin-' + cls + '.csv';
+    a.click();
+  });
+</script>
+</body>
+</html>
